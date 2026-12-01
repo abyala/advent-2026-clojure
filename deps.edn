@@ -1,0 +1,5 @@
+{:deps
+ {
+  io.github.abyala/advent-utils-clojure {:git/sha "d89c68988c5d0a414ea845c4e5151ef974e369b6"}
+  }
+ }
