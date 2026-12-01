@@ -78,7 +78,7 @@ This was too easy, so let's add a little function in there that might be reusabl
 `sort-by-frequency` takes in a collection and returns them in order from least to most frequent. I'd imagine that in
 most cases you'd probably want to get the most frequent values rather than the least frequent ones, but
 `sort-by-most-frequent` is unpleasant. Anyway, this does what much of the `solve` function did - grab the `frequencies`
-of an input collection, sort the results by their `second` value (the frequency count)`, and then map those tuples by
+of an input collection, sort the results by their `second` value (the frequency count), and then map those tuples by
 their `first` values to get back to the actual values from the original collection.
 
 That leaves us with a clean `solve` function.
