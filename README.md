@@ -3,3 +3,4 @@
 | Day # | Name        | Blog                  | Source                                      |
 |-------|-------------|-----------------------|---------------------------------------------|
 | 1     | Dusty Shed  | [blog](docs/day01.md) | [source](src/advent_2026_clojure/day01.clj) |
+| 2     | Fulminating Farmland  | [blog](docs/day02.md) | [source](src/advent_2026_clojure/day02.clj) |
