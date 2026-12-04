@@ -2,18 +2,14 @@
   (:require [clojure.string :as str]
             [abyala.advent-utils-clojure.core :as c]))
 
-(defn match-instruction [instruction chars]
-  (c/only-when (partial every? some?)
-               (map (fn [a b] (cond (= a b) a
-                                    (= b \?) a
-                                    (= a \?) b
-                                    :else nil))
-                    instruction chars)))
-
 (defn instruction-exists? [barcode len]
-  (some? (reduce #(or (match-instruction %1 %2) (reduced nil))
-                 (repeat len \?)
-                 (partition-all len barcode))))
+  (some? (reduce (fn [m p] (let [c (get barcode p)
+                                 idx (rem p len)]
+                             (cond (= c \?) m
+                                   (not= (get m idx c) c) (reduced nil)
+                                   :else (assoc m idx c))))
+                 {}
+                 (range (count barcode)))))
 
 (defn min-instruction-len [barcode]
   (c/first-when (partial instruction-exists? barcode) (range 1 (inc (count barcode)))))

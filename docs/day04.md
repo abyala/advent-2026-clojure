@@ -6,7 +6,8 @@
 ## Intro
 
 This was one of those puzzles that looked like it would be really complicated at first, but then it turned out to be
-quite simple in the end. 
+quite simple in the end. I actually implemented it twice, but my second solution is super fast so I'm just going to
+include that, since it's really easy to understand.
 
 ## Part One
 
@@ -14,47 +15,37 @@ We're given a list of barcodes that contain either letters or question marks. Ou
 (instruction) that could be repeated all the way through the barcode such that it matches everything, where any
 character matches a question mark. Then we add up the results for the final score.
 
-I'll ignore parsing for right now, so instead let's make a function called `match-instruction` that will try its best
-to see if the current instruction matches a repeated sequence of characters from the barcode.
-
-```clojure
-(defn match-instruction [instruction chars]
-  (c/only-when (partial every? some?)
-               (map (fn [a b] (cond (= a b) a
-                                    (= b \?) a
-                                    (= a \?) b
-                                    :else nil))
-                    instruction chars)))
-```
-
-I originally implemented this using a `reduce` function, but there's a simpler way. Looking from the inside-out, we
-have a simple `map` function, comparing each character from the instruction to each character from the barcode. If they
-match, preserve that character. If either is a wildcard, use the other value. Otherwise, the instruction and barcode
-do not match, so return `nil`. With a `reduce` function we'd use `(reduced nil)` to exit and `conj` each value onto the
-accumulator, but now we just get a collection of values. `c/only-when` returns that collection only if it passes the
-predicate, which here checks `(every? some?)` to make sure there are no `nil` values.
-
-Implementation note: if the barcode length isn't a multiple of the instruction length, we'll have an "overhang." So
-instruction `abc` maps just fine onto barcode `ab`. Because this function maps the two values together, it would return
-`(\a \b)` at the end instead of `(\a \b \c)`, but that's fine to truncate it at the end because we don't need it
-preserved.
-
-Now that we can compare an instruction with a substring of a barcode, we can check if there is any instruction of a
-given length that could work with the barcode.
+The bulk of the work comes from a single function called `instruction-exists?`, which checks to see if an instruction
+of a given length could exist within the barcode. The approach we're going to use is to look at every `n` characters
+within the barcode to see if they're all either the same or are wildcards (question marks). If that's true for every
+value within the length `len`, then there's a matching instruction. The thinking is that if we saw `abc???ad`, and we
+grouped them using a length of 3, then we'd be looking at `(a ? a)`, `(b ? d)`, and `(c ?)`. The first group works
+because an `a` would cover all three values, and likewise the third group works with a `c` even if it's only a length
+of 2 and not 3. The second group can't possibly work because it needs to be both `b` and `d`, and that's impossible.
+Once we get this, we're pretty much done.
 
 ```clojure
 (defn instruction-exists? [barcode len]
-  (some? (reduce #(or (match-instruction %1 %2) (reduced nil))
-                 (repeat len \?)
-                 (partition-all len barcode))))
+  (some? (reduce (fn [m p] (let [c (get barcode p)
+                                 idx (rem p len)]
+                             (cond (= c \?) m
+                                   (not= (get m idx c) c) (reduced nil)
+                                   :else (assoc m idx c))))
+                 {}
+                 (range (count barcode)))))
 ```
 
-`instruction-exists?` takes in the barcode and the target length, and checks if each partition of characters can be
-met with an instruction. To initialize the `reduce` function, we use `(repeat len \?)` to create a sequence of question
-marks of the correct length; no need for an instruction to commit to any values until the barcode mandates it. Then
-we feed that instruction and the barcode substring into `match-instruction` to see if it returns a new instruction;
-if so, we use it, and if not, then we call `(reduced nil)` to short-circuit out. Then to make the function return a
-boolean, we wrap the `reduce` in a `some?` check.
+I originally looked to see if Clojure has a windowing function, similar to its `partition` and `partition-all`
+functions, and place those values into sets to see if there was more than one non-wildcard value in each set. But that
+function doesn't exist; I assume that's because it wouldn't be overly lazy, and this solution works very nicely with
+lazy functions.
+
+Instead, out function is a single `reduce` function, going over every index of the `barcode`. For each index, we grab
+the related character `c` from the barcode and the index value `(rem p len)`, to find the window/bucket index. If the
+character is a wildcard, it matches everything so we ignore it. If there's a mismatched value already found for that
+bucket, the instruction length fails and we short-circuit with `(reduced nil)`. Otherwise, that index is associated with
+the target character, and we keep walking through the `reduce`. If we get to the end and `some?` returns `true`, then
+there was no short-circuit and we found a matching instruction.
 
 Now that we can see if a matching instruction of a given length exists, we can search for the smallest possible length
 that can generate an instruction.
