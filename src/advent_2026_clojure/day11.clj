@@ -45,7 +45,7 @@
 (defn apply-instruction-reversed [ranges instruction]
   (collapse (mapcat (fn [acc]
                       (let [[_ _ v1 op v2 _ _ if-op if-v] (str/split instruction #" ")
-                            undone (vec (sort (map #(run-op-reversed % op v1 v2) acc)))] ; This was reversed
+                            undone (vec (sort (map #(run-op-reversed % op v1 v2) acc)))]
                         (filter seq [(:pass (split-by-predicate undone if-op if-v))
                                      (:fail (split-by-predicate acc if-op if-v))])))
                     ranges)))
